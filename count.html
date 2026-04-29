@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countdown</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fce4ec;
+    font-family: system-ui, -apple-system, sans-serif;
+    padding: 1.5rem;
+    transition: background 0.4s ease;
+  }
+
+  .shell {
+    max-width: 560px;
+    width: 100%;
+  }
+
+  /* ── edit panel ── */
+  .edit-panel {
+    background: rgba(255,255,255,0.72);
+    border-radius: 22px;
+    border: 1.5px solid rgba(244,143,177,0.45);
+    padding: 1.2rem 1.4rem 1.1rem;
+    margin-bottom: 14px;
+  }
+  .edit-panel h3 {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #e91e63;
+    margin-bottom: 12px;
+  }
+  .fields { display: flex; flex-direction: column; gap: 9px; }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fce4ec;
+    border-radius: 50px;
+    padding: 8px 16px;
+    border: 1px solid rgba(244,143,177,0.35);
+  }
+  .field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #c2626e;
+    white-space: nowrap;
+    min-width: 40px;
+    letter-spacing: 0.05em;
+  }
+  .field input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: #5d2e46;
+    outline: none;
+    font-family: inherit;
+  }
+  .field input[type="date"],
+  .field input[type="time"] {
+    color-scheme: light;
+    cursor: pointer;
+  }
+  .field input::placeholder { color: #e8a0b4; }
+
+  .row2 { display: flex; gap: 9px; }
+  .row2 .field { flex: 1; }
+
+  .theme-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .theme-row span {
+    font-size: 10px;
+    font-weight: 700;
+    color: #c2626e;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .theme-dot {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2.5px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+    outline: none;
+  }
+  .theme-dot:hover { transform: scale(1.25); }
+  .theme-dot.active { border-color: #5d2e46; transform: scale(1.2); }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  .apply-btn {
+    flex: 1;
+    background: #e91e63;
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s;
+  }
+  .apply-btn:hover { background: #c2185b; }
+  .flash {
+    font-size: 11px;
+    color: #009688;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    min-width: 50px;
+  }
+
+  /* ── countdown card ── */
+  .card {
+    background: rgba(255,255,255,0.62);
+    border-radius: 28px;
+    border: 1.5px solid rgba(244,143,177,0.4);
+    padding: 2rem 1.5rem 1.75rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cb { position: absolute; border-radius: 50%; pointer-events: none; }
+  .cb1 { width: 170px; height: 170px; background: #f48fb1; top: -55px; left: -45px; opacity: 0.17; }
+  .cb2 { width: 120px; height: 120px; background: #ce93d8; top: 5px; right: -30px; opacity: 0.15; }
+  .cb3 { width: 110px; height: 110px; background: #80cbc4; bottom: -28px; left: 55px; opacity: 0.15; }
+  .cb4 { width: 100px; height: 100px; background: #ffe082; bottom: -18px; right: 45px; opacity: 0.17; }
+
+  .sparkles { display: flex; justify-content: center; gap: 7px; margin-bottom: 1rem; }
+  .sp { width: 7px; height: 7px; border-radius: 50%; }
+
+  .evtname {
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #c2626e;
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    position: relative;
+    word-break: break-word;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1.1rem;
+    position: relative;
+  }
+  .unit { border-radius: 18px; padding: 1.2rem 0.4rem 1rem; transition: transform 0.1s; }
+  .unit:hover { transform: scale(1.03); }
+  .u-d { background: #fce4ec; border: 1.5px solid #f8bbd0; }
+  .u-h { background: #f3e5f5; border: 1.5px solid #e1bee7; }
+  .u-m { background: #e0f2f1; border: 1.5px solid #b2dfdb; }
+  .u-s { background: #fffde7; border: 1.5px solid #fff176; }
+
+  .num {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .n-d { color: #e91e63; }
+  .n-h { color: #9c27b0; }
+  .n-m { color: #009688; }
+  .n-s { color: #f9a825; }
+
+  .lbl {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-top: 7px;
+  }
+  .l-d { color: #e91e63; }
+  .l-h { color: #9c27b0; }
+  .l-m { color: #009688; }
+  .l-s { color: #f9a825; }
+
+  .prow { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .pbar { height: 5px; border-radius: 99px; flex: 1; overflow: hidden; }
+  .pb-d { background: #fce4ec; }
+  .pb-h { background: #f3e5f5; }
+  .pb-m { background: #e0f2f1; }
+  .pb-s { background: #fffde7; }
+  .pfill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .pf-d { background: #e91e63; }
+  .pf-h { background: #9c27b0; }
+  .pf-m { background: #009688; }
+  .pf-s { background: #f9a825; }
+
+  .tstr { font-size: 11px; color: #c2626e; letter-spacing: 0.03em; position: relative; }
+  .done { font-size: 1.6rem; font-weight: 700; color: #e91e63; padding: 1.5rem 0; position: relative; }
+
+  /* toggle */
+  .toggle-btn {
+    display: block;
+    margin: 12px auto 0;
+    background: transparent;
+    border: 1.5px solid rgba(244,143,177,0.55);
+    border-radius: 50px;
+    padding: 8px 22px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #c2626e;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.07em;
+    transition: background 0.2s;
+    text-transform: uppercase;
+  }
+  .toggle-btn:hover { background: rgba(255,255,255,0.55); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── settings panel ── -->
+  <div class="edit-panel" id="editPanel">
+    <h3>Customize your countdown</h3>
+    <div class="fields">
+      <div class="field">
+        <label>Event</label>
+        <input type="text" id="eName" placeholder="e.g. Wedding day" maxlength="40" />
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="eDate" />
+        </div>
+        <div class="field">
+          <label>Time</label>
+          <input type="time" id="eTime" />
+        </div>
+      </div>
+    </div>
+
+    <div class="theme-row">
+      <span>Theme</span>
+      <div class="theme-dot active" style="background:#fce4ec" data-bg="#fce4ec" title="Baby pink" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#f8bbd0" data-bg="#f8bbd0" title="Hot pink" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#ede7f6" data-bg="#ede7f6" title="Lavender" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#e8f5e9" data-bg="#e8f5e9" title="Mint" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#e0f7fa" data-bg="#e0f7fa" title="Sky blue" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#fff8e1" data-bg="#fff8e1" title="Butter" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#fbe9e7" data-bg="#fbe9e7" title="Peach" onclick="setTheme(this)"></div>
+      <div class="theme-dot" style="background:#f1f8e9" data-bg="#f1f8e9" title="Lime" onclick="setTheme(this)"></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="apply-btn" onclick="applySettings()">Apply changes</button>
+      <div class="flash" id="flash"></div>
+    </div>
+  </div>
+
+  <!-- ── countdown card ── -->
+  <div class="card">
+    <div class="cb cb1"></div>
+    <div class="cb cb2"></div>
+    <div class="cb cb3"></div>
+    <div class="cb cb4"></div>
+
+    <div class="sparkles">
+      <div class="sp" style="background:#f48fb1"></div>
+      <div class="sp" style="background:#ce93d8"></div>
+      <div class="sp" style="background:#80cbc4"></div>
+      <div class="sp" style="background:#ffe082"></div>
+      <div class="sp" style="background:#f48fb1"></div>
+    </div>
+
+    <div class="evtname" id="dTitle">My Event</div>
+
+    <div class="grid" id="mainGrid">
+      <div class="unit u-d"><div class="num n-d" id="dD">00</div><div class="lbl l-d">days</div></div>
+      <div class="unit u-h"><div class="num n-h" id="dH">00</div><div class="lbl l-h">hours</div></div>
+      <div class="unit u-m"><div class="num n-m" id="dM">00</div><div class="lbl l-m">mins</div></div>
+      <div class="unit u-s"><div class="num n-s" id="dS">00</div><div class="lbl l-s">secs</div></div>
+    </div>
+
+    <div class="prow" id="prow">
+      <div class="pbar pb-d"><div class="pfill pf-d" id="pD" style="width:0%"></div></div>
+      <div class="pbar pb-h"><div class="pfill pf-h" id="pH" style="width:0%"></div></div>
+      <div class="pbar pb-m"><div class="pfill pf-m" id="pM" style="width:0%"></div></div>
+      <div class="pbar pb-s"><div class="pfill pf-s" id="pS" style="width:0%"></div></div>
+    </div>
+
+    <div class="tstr" id="tStr"></div>
+  </div>
+
+  <button class="toggle-btn" id="toggleBtn" onclick="toggleEdit()">Hide settings</button>
+</div>
+
+<script>
+  var targetDate = null;
+  var editVisible = true;
+
+  function pad(n) { return String(Math.max(0,n)).padStart(2,'0'); }
+
+  function setTheme(el) {
+    document.querySelectorAll('.theme-dot').forEach(function(d){ d.classList.remove('active'); });
+    el.classList.add('active');
+    document.body.style.background = el.dataset.bg;
+  }
+
+  function applySettings() {
+    var name = document.getElementById('eName').value.trim() || 'My Event';
+    var date = document.getElementById('eDate').value;
+    var time = document.getElementById('eTime').value || '00:00';
+    var bg = document.body.style.background || '#fce4ec';
+
+    document.getElementById('dTitle').textContent = name;
+
+    if (date) {
+      targetDate = new Date(date + 'T' + time + ':00');
+      var opts = { weekday:'short', month:'long', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' };
+      document.getElementById('tStr').textContent = targetDate.toLocaleString(undefined, opts);
+    }
+
+    try {
+      localStorage.setItem('cdwn', JSON.stringify({ name:name, date:date, time:time, bg:bg }));
+    } catch(e) {}
+
+    var f = document.getElementById('flash');
+    f.textContent = 'Saved!';
+    setTimeout(function(){ f.textContent = ''; }, 2000);
+
+    tick();
+  }
+
+  function loadSettings() {
+    try {
+      var s = JSON.parse(localStorage.getItem('cdwn') || 'null');
+      if (!s) return;
+      if (s.name) document.getElementById('eName').value = s.name;
+      if (s.date) document.getElementById('eDate').value = s.date;
+      if (s.time) document.getElementById('eTime').value = s.time;
+      if (s.bg) {
+        document.body.style.background = s.bg;
+        document.querySelectorAll('.theme-dot').forEach(function(d){
+          d.classList.toggle('active', d.dataset.bg === s.bg);
+        });
+      }
+      applySettings();
+    } catch(e) {}
+  }
+
+  function toggleEdit() {
+    editVisible = !editVisible;
+    document.getElementById('editPanel').classList.toggle('hidden', !editVisible);
+    document.getElementById('toggleBtn').textContent = editVisible ? 'Hide settings' : 'Edit countdown';
+  }
+
+  function tick() {
+    if (!targetDate) return;
+    var now = new Date();
+    var diff = targetDate - now;
+    var grid = document.getElementById('mainGrid');
+    var prow = document.getElementById('prow');
+
+    if (diff <= 0) {
+      grid.style.display = 'none';
+      prow.style.display = 'none';
+      var done = document.getElementById('doneMsg');
+      if (!done) {
+        done = document.createElement('div');
+        done.id = 'doneMsg';
+        done.className = 'done';
+        grid.before(done);
+      }
+      done.textContent = document.getElementById('dTitle').textContent + ' is here!';
+      return;
+    }
+
+    grid.style.display = 'grid';
+    prow.style.display = 'flex';
+    var doneEl = document.getElementById('doneMsg');
+    if (doneEl) doneEl.remove();
+
+    var D = Math.floor(diff / 86400000);
+    var H = Math.floor((diff % 86400000) / 3600000);
+    var M = Math.floor((diff % 3600000) / 60000);
+    var S = Math.floor((diff % 60000) / 1000);
+
+    document.getElementById('dD').textContent = pad(D);
+    document.getElementById('dH').textContent = pad(H);
+    document.getElementById('dM').textContent = pad(M);
+    document.getElementById('dS').textContent = pad(S);
+
+    document.getElementById('pD').style.width = Math.min(100,(D%30)/30*100).toFixed(1)+'%';
+    document.getElementById('pH').style.width = (H/24*100).toFixed(1)+'%';
+    document.getElementById('pM').style.width = (M/60*100).toFixed(1)+'%';
+    document.getElementById('pS').style.width = (S/60*100).toFixed(1)+'%';
+  }
+
+  /* default date = 30 days from now */
+  (function(){
+    var d = new Date();
+    d.setDate(d.getDate() + 30);
+    document.getElementById('eDate').value = d.toISOString().slice(0,10);
+    document.getElementById('eTime').value = '09:00';
+  })();
+
+  loadSettings();
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
